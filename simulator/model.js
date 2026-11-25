@@ -21,6 +21,11 @@
   ];
 
   const phaseNames = ['Collect evidence', 'Verify request', 'Read history', 'Draw conclusion', 'Write marker'];
+  const appActions = {
+    update: { label: 'Update app', description: 'The simulated update kept the app’s local installation reference.' },
+    reinstall: { label: 'Reinstall app', description: 'The simulated reinstall replaced the app without carrying over its installation reference.' },
+    reset: { label: 'Reset app state', description: 'The simulated reset cleared local app data, including its installation reference.' },
+  };
   const conclusions = {
     seen: { label: 'Not new', summary: 'This service has seen this device before.', tone: 'seen' },
     clear: { label: 'Possibly new', summary: 'We checked and found no prior device check-in.', tone: 'clear' },
@@ -33,18 +38,23 @@
     const scenario = scenarios.find((item) => item.id === id) ?? scenarios[0];
     const fleet = Object.fromEntries(devices.map((device) => [device.id, {
       marker: ['iphone-2', 'iphone-3', 'android-3'].includes(device.id),
-      installation: device.id === 'iphone-2' ? 'A-01' : device.id === 'iphone-3' ? 'A-02' : null,
+      installation: { 'iphone-2': 'A-01', 'iphone-3': 'A-02', 'android-3': 'I-01' }[device.id] ?? null,
+      lastAction: null,
       recall: ['android-2', 'android-3'].includes(device.id),
       stale: false,
       timeout: false,
     }]));
-    if (scenario.id === 'reinstall') fleet['iphone-2'].installation = null;
+    const knownInstallations = Object.values(fleet).map((record) => record.installation).filter(Boolean);
+    if (scenario.id === 'reinstall') {
+      fleet['iphone-2'].installation = null;
+      fleet['iphone-2'].lastAction = 'reinstall';
+    }
     if (scenario.id === 'stale') {
       fleet['android-2'].marker = true;
       fleet['android-2'].stale = true;
     }
     if (scenario.id === 'outage') fleet['iphone-3'].timeout = true;
-    return { scenario, fleet, selected: scenario.device, run: null, nextKey: 3 };
+    return { scenario, fleet, selected: scenario.device, run: null, knownInstallations, nextKey: 3 };
   }
 
   function deviceFor(state) {
@@ -59,6 +69,37 @@
   function newRun(state) {
     if (state.run && !state.run.done) return state;
     return { ...state, run: { step: 0, done: false, events: [], read: null, result: null, write: null, installation: null } };
+  }
+
+  function changeApp(state, action) {
+    if (!Object.hasOwn(appActions, action) || (state.run && !state.run.done)) return state;
+    const record = state.fleet[state.selected];
+    const changed = {
+      ...record,
+      installation: action === 'update' ? record.installation : null,
+      lastAction: action,
+    };
+    return { ...state, run: null, fleet: { ...state.fleet, [state.selected]: changed } };
+  }
+
+  function installationConclusion(installation, read, platform) {
+    const reference = platform === 'ios' ? 'App Attest key' : 'app-reported installation ID';
+    if (installation === 'known') {
+      return {
+        label: platform === 'ios' ? 'Same verified installation' : 'Same app-reported ID',
+        detail: `The backend recognized the ${reference} from a prior check-in.`,
+      };
+    }
+    if (read === 'seen') {
+      return {
+        label: 'Possible reinstall or reset',
+        detail: `The device has a prior check-in and presented a first-seen ${reference}. The evidence cannot establish what changed it.`,
+      };
+    }
+    return {
+      label: 'First-seen app reference',
+      detail: `The ${reference} is new to the backend. There’s no positive device history to connect this check-in to a prior installation.`,
+    };
   }
 
   function historyDetails(read, provider) {
@@ -81,22 +122,24 @@
     const ios = device.platform === 'ios';
     const provider = ios ? 'DeviceCheck' : 'Device Recall';
     let nextKey = state.nextKey;
+    let knownInstallations = state.knownInstallations;
     let event;
 
     if (run.step === 0) {
+      if (!record.installation) {
+        record.installation = `${ios ? 'A' : 'I'}-${String(nextKey).padStart(2, '0')}`;
+        nextKey += 1;
+      }
       event = {
         from: 'phone', to: 'backend', title: 'Evidence sent to the backend',
         detail: ios
           ? 'The app collects a DeviceCheck token and an App Attest proof for this check-in. Apple attests a new key when needed.'
-          : 'The app requests a Play Integrity token bound to this check-in.',
+          : 'The app requests a Play Integrity token bound to this check-in and includes its own installation ID, stored outside Android Auto Backup.',
       };
     } else if (run.step === 1) {
       if (ios) {
-        run.installation = record.installation ? 'known' : 'new';
-        if (!record.installation) {
-          record.installation = `A-${String(nextKey).padStart(2, '0')}`;
-          nextKey += 1;
-        }
+        run.installation = knownInstallations.includes(record.installation) ? 'known' : 'new';
+        if (run.installation === 'new') knownInstallations = [...knownInstallations, record.installation];
       }
       event = {
         from: 'backend', to: ios ? null : 'google',
@@ -108,6 +151,10 @@
           : 'The backend sends the token to Google. The decoded response will include request details and any available Recall values.',
       };
     } else if (run.step === 2) {
+      if (!ios) {
+        run.installation = knownInstallations.includes(record.installation) ? 'known' : 'new';
+        if (run.installation === 'new') knownInstallations = [...knownInstallations, record.installation];
+      }
       if (ios && record.timeout) run.read = 'timeout';
       else if (!ios && !record.recall) run.read = 'missing';
       else if (record.stale) run.read = 'stale';
@@ -124,11 +171,13 @@
           : run.read === 'seen' ? 'The read returns a set marker'
             : run.read === 'stale' ? 'The returned value is stale' : 'Device history is unavailable',
         detail: ios ? historyDetails(run.read, provider)
-          : `The decoded Play Integrity verdict matches this request. ${historyDetails(run.read, provider)}`,
+          : `The decoded Play Integrity verdict matches this request. The backend records the app-reported ID separately. ${historyDetails(run.read, provider)}`,
       };
     } else if (run.step === 3) {
       run.result = { ...conclusions[run.read], reason: historyDetails(run.read, provider) };
-      event = { from: 'backend', to: null, title: run.result.label, detail: run.result.summary };
+      run.appResult = installationConclusion(run.installation, run.read, device.platform);
+      event = { from: 'backend', to: null, title: run.result.label,
+        detail: `${run.result.summary} ${run.appResult.detail}` };
     } else {
       const shouldWrite = run.read === 'clear';
       if (shouldWrite) record.marker = true;
@@ -145,10 +194,10 @@
     }
     run.events = [...run.events, event];
     run.step += 1;
-    return { ...state, fleet: { ...state.fleet, [device.id]: record }, run, nextKey };
+    return { ...state, fleet: { ...state.fleet, [device.id]: record }, run, nextKey, knownInstallations };
   }
 
-  const simulator = { devices, scenarios, phaseNames, startScenario, selectDevice, deviceFor, newRun, advance };
+  const simulator = { devices, scenarios, phaseNames, appActions, startScenario, selectDevice, deviceFor, newRun, changeApp, advance };
   if (typeof module !== 'undefined') module.exports = simulator;
   else root.IntegrityModel = simulator;
 })(globalThis);

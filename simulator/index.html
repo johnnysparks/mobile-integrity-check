@@ -43,6 +43,12 @@
           <span id="map-stage">Ready</span>
         </div>
         <p id="scenario-description" class="map-description"></p>
+        <div class="app-actions">
+          <div id="app-actions-buttons" class="app-actions-buttons" role="group" aria-label="Change app state">
+            <span>App changes</span>
+          </div>
+          <p id="app-action-detail" aria-live="polite">Compare the next check-in after an update, reinstall, or reset.</p>
+        </div>
         <div class="topology" id="topology">
           <canvas id="connections" aria-hidden="true"></canvas>
           <div class="node phone-node" id="phone-node"><span class="node-icon device-icon" aria-hidden="true"></span><div><span class="node-role">SELECTED DEVICE</span><strong id="map-device">iPhone A</strong><span id="map-platform" class="node-meta">iPhone 16</span></div></div>
@@ -64,6 +70,11 @@
           <span class="verdict-caption">DEVICE HISTORY</span>
           <h3 id="verdict-title">Awaiting check-in</h3>
           <p id="verdict-summary">Read the device marker to see what the service knew before this check.</p>
+        </div>
+        <div class="app-verdict" id="app-verdict" hidden aria-live="polite">
+          <span class="verdict-caption">APP STATE</span>
+          <h3 id="app-verdict-title"></h3>
+          <p id="app-verdict-summary"></p>
         </div>
         <h3 class="detail-title">Evidence</h3>
         <dl id="evidence" class="fact-list"></dl>

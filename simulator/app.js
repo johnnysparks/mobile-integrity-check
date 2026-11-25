@@ -5,6 +5,7 @@ const byId = (id) => document.getElementById(id);
 const nodes = Object.fromEntries(['phone', 'backend', 'apple', 'google'].map((name) => [name, byId(`${name}-node`)]));
 const scenarioButtons = new Map();
 const deviceButtons = new Map();
+const appActionButtons = new Map();
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let state = model.startScenario('first');
 let timer = null;
@@ -52,6 +53,17 @@ for (const device of model.devices) {
   byId(`${device.platform}-devices`).append(button);
 }
 
+for (const [action, { label }] of Object.entries(model.appActions)) {
+  const button = make('button', label, 'secondary-button');
+  button.type = 'button';
+  button.addEventListener('click', () => {
+    state = model.changeApp(state, action);
+    render();
+  });
+  appActionButtons.set(action, button);
+  byId('app-actions-buttons').append(button);
+}
+
 function step() {
   if (!state.run || state.run.done) state = model.newRun(state);
   state = model.advance(state);
@@ -76,16 +88,21 @@ function render() {
   const device = model.deviceFor(state);
   const selectedRecord = fleet[selected];
   const ios = device.platform === 'ios';
+  const checking = Boolean(run && !run.done);
   const event = run?.events.at(-1);
   const phase = run?.step ? model.phaseNames[run.step - 1] : 'Ready';
   const presetDevice = scenario.device === selected;
   for (const [id, button] of scenarioButtons) button.setAttribute('aria-pressed', id === scenario.id);
   for (const item of model.devices) {
     const button = deviceButtons.get(item.id);
-    button.disabled = Boolean(run && !run.done && item.id !== selected);
+    button.disabled = checking && item.id !== selected;
     button.setAttribute('aria-pressed', item.id === selected);
     button.setAttribute('aria-label', `${item.name}, ${item.model}`);
   }
+  for (const button of appActionButtons.values()) button.disabled = checking;
+  byId('app-action-detail').textContent = selectedRecord.lastAction
+    ? model.appActions[selectedRecord.lastAction].description
+    : 'Compare the next check-in after an update, reinstall, or reset.';
 
   byId('map-title').textContent = presetDevice ? scenario.label : `Check in ${device.name}`;
   byId('map-stage').textContent = run?.done ? 'Complete' : phase;
@@ -112,11 +129,18 @@ function render() {
   byId('verdict').className = `verdict ${run?.result?.tone ?? ''}`.trim();
   byId('verdict-title').textContent = run?.result?.label ?? (run?.read ? 'Marker read received' : 'Awaiting check-in');
   byId('verdict-summary').textContent = run?.result?.summary ?? 'Read the device marker to see what the service knew before this check.';
+  byId('app-verdict').hidden = !run?.appResult;
+  byId('app-verdict-title').textContent = run?.appResult?.label ?? '';
+  byId('app-verdict-summary').textContent = run?.appResult?.detail ?? '';
 
   const readLabels = { seen: 'Set', clear: 'Clear', missing: 'Unavailable', timeout: 'Timed out', stale: 'Stale · clear' };
+  const installationLabels = ios
+    ? { known: 'Previously verified', new: 'First verification' }
+    : { known: 'Previously reported', new: 'First reported' };
   const facts = [
     ['Request integrity', (run?.step ?? 0) >= (ios ? 2 : 3) ? 'Verified' : 'Pending'],
-    ['App installation', ios ? ({ known: 'Previously verified', new: 'First verification' }[run?.installation] ?? 'Pending') : 'Not evaluated'],
+    [ios ? 'App Attest key' : 'App-reported ID', run?.installation
+      ? `${selectedRecord.installation} · ${installationLabels[run.installation]}` : 'Pending'],
     ['Marker at read', readLabels[run?.read] ?? 'Pending'],
     ['Marker write', run?.write ?? 'Pending'],
     ['Vendor storage (simulated)', !ios && !selectedRecord.recall ? 'Unavailable' : selectedRecord.marker ? 'Set' : 'Clear'],

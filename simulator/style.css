@@ -66,6 +66,11 @@ h1 { margin: 0; font-size: clamp(2.55rem, 5vw, 4.65rem); letter-spacing: -.054em
 .map-header h2 { margin: 0; font-size: clamp(1.38rem, 3vw, 2rem); letter-spacing: -.052em; line-height: 1.05; }
 #map-stage { font: .72rem var(--mono); color: #c1e2d5; background: #223e35; border: 1px solid #34574a; border-radius: 30px; padding: 6px 9px; text-align: center; }
 .map-description { color: #bfd0c7; font-size: .88rem; line-height: 1.47; margin: 10px 22px 0; min-height: 2.5em; }
+.app-actions { margin: 12px 22px 0; padding: 10px 0 0; border-top: 1px solid #355147; }
+.app-actions-buttons { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.app-actions-buttons > span { margin-right: 3px; font-size: .79rem; font-weight: 700; color: #c5e9d9; }
+.app-actions-buttons button { min-height: 31px; padding: 5px 8px; font-size: .76rem; }
+.app-actions p { margin: 7px 0 0; min-height: 1.3em; font-size: .77rem; line-height: 1.35; color: #bfd0c7; }
 .topology {
   position: relative; isolation: isolate; display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(78px, 1fr));
@@ -110,6 +115,9 @@ h1 { margin: 0; font-size: clamp(2.55rem, 5vw, 4.65rem); letter-spacing: -.054em
 .verdict-caption { font: 700 .65rem var(--mono); letter-spacing: .09em; color: #45685a; }
 .verdict h3 { margin: 6px 0; font-size: clamp(1.22rem, 2vw, 1.62rem); letter-spacing: -.045em; }
 .verdict p { margin: 0; font-size: .86rem; line-height: 1.4; color: #3f5c50; }
+.app-verdict { margin: -8px 0 15px; padding: 11px 12px; border: 1px solid #dbe8e2; border-radius: 9px; }
+.app-verdict h3 { margin: 4px 0; font-size: 1rem; letter-spacing: -.025em; }
+.app-verdict p { margin: 0; font-size: .8rem; line-height: 1.4; color: #3f5c50; }
 .detail-title { font-size: .91rem; margin: 0 0 5px; }
 .fact-list { margin: 0; }
 .fact-list div { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; padding: 8px 0; border-bottom: 1px solid #e4ece8; font-size: .79rem; line-height: 1.25; }
@@ -164,6 +172,7 @@ footer div { display: flex; flex-wrap: wrap; gap: 5px 14px; }
   .fleet-group > p { margin-top: 0; }
   .map-header { padding: 16px 14px 0; }
   .map-description { margin-inline: 14px; }
+  .app-actions { margin-inline: 14px; }
   .topology { padding-inline: 7px; gap: 28px 11px; min-height: 194px; }
   .node { min-height: 65px; padding: 6px 4px; }
   .node-icon { display: none; }

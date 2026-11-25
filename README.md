@@ -10,7 +10,10 @@ Open [simulator/index.html](simulator/index.html) in a browser. The page runs fr
 - Select **Run check-in** for animated playback or **Next step** to inspect each stage. The request map, evidence panel, and trace update together.
 - Run **First check-in** twice on the same iPhone. The first run reads a clear marker, concludes **Possibly new**, and then writes the marker. The second reads it as set and concludes **Not new**.
 - Try **After a reinstall** to compare device memory with a newly verified installation. Compare **Play Integrity only** with **With Device Recall** to see what ordinary Play Integrity can establish and what requires an eligible, app-owned Recall integration.
+- To test app changes, complete a check-in, choose **Update app**, and check in again as a control. Then choose **Reinstall app** or **Reset app state** and check in again. A first-seen installation reference plus a set device marker is consistent with a reinstall or reset. The evidence does not establish the cause.
 - **Reset** restores the selected scenario's starting state. Reloading returns to the first scenario.
+
+The iOS simulation uses a verified App Attest key. The Android simulation adds an app-generated installation ID stored outside Auto Backup. The backend sees that ID as an app report, separate from the Play Integrity verdict. The reset control models a reset that clears the installation reference. An app can also implement a narrower reset that keeps it.
 
 ## Integration design notes
 
@@ -72,3 +75,4 @@ A real integration should help a small team get a verified check-in and understa
 - [Apple App Attest rollout guidance](https://developer.apple.com/documentation/devicecheck/preparing-to-use-the-app-attest-service), [server verification](https://developer.apple.com/documentation/devicecheck/validating-apps-that-connect-to-your-server), and [risk metric](https://developer.apple.com/documentation/devicecheck/assessing-fraud-risk)
 - [Google Play Integrity setup and quotas](https://developer.android.com/google/play/integrity/setup), [standard requests](https://developer.android.com/google/play/integrity/standard), and [verdicts](https://developer.android.com/google/play/integrity/verdicts)
 - [Google Play Device Recall eligibility and permitted uses](https://developer.android.com/google/play/integrity/device-recall)
+- [Android Auto Backup and excluded app files](https://developer.android.com/identity/data/autobackup#Files)
