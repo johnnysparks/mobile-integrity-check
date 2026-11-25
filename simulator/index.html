@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Watch Apple and Google device integrity checks in a browser-only simulator.">
+  <title>Device Check-in Lab · Mobile Integrity Check</title>
+  <link href="style.css" rel="stylesheet">
+  <script src="model.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span> Mobile Integrity Check</div>
+    <span class="sandbox"><i></i> Browser simulation</span>
+  </header>
+  <main>
+    <div class="intro">
+      <div>
+        <p class="eyebrow"><span></span> INTERACTIVE LAB</p>
+        <h1>Device check-in lab.</h1>
+        <p class="subtitle">Follow a check-in from phone to server. See what gets verified, what gets saved, and what you can conclude.</p>
+      </div>
+      <a class="text-link" href="#references">Platform references</a>
+    </div>
+
+    <div class="workspace">
+      <aside class="controls" aria-label="Simulation controls">
+        <section aria-labelledby="scenarios-title">
+          <div class="section-heading"><h2 id="scenarios-title">Scenarios</h2><button type="button" id="reset" class="text-button">Reset</button></div>
+          <div id="scenarios" class="scenario-list"></div>
+        </section>
+        <section class="device-section" aria-labelledby="devices-title">
+          <div class="section-heading"><h2 id="devices-title">Device fleet</h2></div>
+          <div class="fleet-group"><p>iPhones</p><div class="fleet" id="ios-devices"></div></div>
+          <div class="fleet-group"><p>Androids</p><div class="fleet" id="android-devices"></div></div>
+        </section>
+      </aside>
+
+      <section class="map-panel" aria-labelledby="map-title">
+        <div class="map-header">
+          <div><p class="eyebrow">REQUEST MAP</p><h2 id="map-title">First check-in</h2></div>
+          <span id="map-stage">Ready</span>
+        </div>
+        <p id="scenario-description" class="map-description"></p>
+        <div class="topology" id="topology">
+          <canvas id="connections" aria-hidden="true"></canvas>
+          <div class="node phone-node" id="phone-node"><span class="node-icon device-icon" aria-hidden="true"></span><div><span class="node-role">SELECTED DEVICE</span><strong id="map-device">iPhone A</strong><span id="map-platform" class="node-meta">iPhone 16</span></div></div>
+          <div class="node backend-node" id="backend-node"><span class="node-icon server-icon" aria-hidden="true"></span><div><span class="node-role">YOUR SERVICE</span><strong>App backend</strong><span class="node-meta">Verifies proof</span></div></div>
+          <div class="node vendor-node apple-node" id="apple-node"><span class="node-icon cloud-icon" aria-hidden="true"></span><div><span class="node-role">APPLE</span><strong>DeviceCheck</strong><span class="node-meta">Device bits · App Attest</span></div></div>
+          <div class="node vendor-node google-node" id="google-node"><span class="node-icon cloud-icon" aria-hidden="true"></span><div><span class="node-role">GOOGLE PLAY</span><strong>Play Integrity</strong><span class="node-meta" id="google-meta">Recall available by app</span></div></div>
+        </div>
+        <p id="active-event" class="active-event" aria-live="polite"></p>
+        <div class="map-controls">
+          <button type="button" id="play" class="primary-button"><span id="play-icon" aria-hidden="true">▶</span><span id="play-text">Run check-in</span></button>
+          <button type="button" id="step" class="secondary-button">Next step</button>
+          <span id="progress-label"></span>
+        </div>
+      </section>
+
+      <section class="inspector" aria-labelledby="inspector-title">
+        <div class="section-heading"><h2 id="inspector-title">Conclusion</h2><span class="read-tag" id="run-tag">READY</span></div>
+        <div class="verdict" id="verdict" aria-live="polite">
+          <span class="verdict-caption">DEVICE HISTORY</span>
+          <h3 id="verdict-title">Awaiting check-in</h3>
+          <p id="verdict-summary">Read the device marker to see what the service knew before this check.</p>
+        </div>
+        <h3 class="detail-title">Evidence</h3>
+        <dl id="evidence" class="fact-list"></dl>
+        <div class="inspector-note"><span aria-hidden="true">i</span><p>The conclusion uses the value read before any write in the current check-in.</p></div>
+      </section>
+
+      <section class="trace" aria-labelledby="trace-title">
+        <div class="section-heading"><div><h2 id="trace-title">Check-in trace</h2><p>Read the flow in the order it happened.</p></div><span id="trace-count">0 events</span></div>
+        <ol id="trace-events"></ol>
+      </section>
+    </div>
+
+    <footer id="references">
+      <p>All devices, servers, and responses on this page are simulated.</p>
+      <div><a href="https://developer.apple.com/documentation/devicecheck" target="_blank" rel="noopener noreferrer">Apple DeviceCheck and App Attest</a><a href="https://developer.android.com/google/play/integrity/overview" target="_blank" rel="noopener noreferrer">Google Play Integrity</a><a href="https://developer.android.com/google/play/integrity/device-recall" target="_blank" rel="noopener noreferrer">Device Recall</a></div>
+    </footer>
+  </main>
+</body>
+</html>
