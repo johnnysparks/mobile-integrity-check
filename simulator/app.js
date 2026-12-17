@@ -246,3 +246,4 @@ function draw(event) {
 
 new ResizeObserver(() => draw(state.run?.events.at(-1))).observe(byId('topology'));
 render();
+byId('play').disabled = false;

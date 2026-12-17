@@ -109,3 +109,5 @@ function render() {
 }
 
 render();
+for (const button of platforms) button.disabled = false;
+scenario.disabled = false;

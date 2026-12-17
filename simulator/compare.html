@@ -25,11 +25,11 @@
     <section class="history" aria-label="Simulated history">
       <div class="settings">
         <div class="platforms" role="group" aria-label="Platform">
-          <button type="button" data-platform="ios" aria-pressed="true">iOS</button>
-          <button type="button" data-platform="android" aria-pressed="false">Android</button>
+          <button type="button" data-platform="ios" aria-pressed="true" disabled>iOS</button>
+          <button type="button" data-platform="android" aria-pressed="false" disabled>Android</button>
         </div>
         <label><span>Scenario</span>
-          <select id="scenario">
+          <select id="scenario" disabled>
             <option value="normal">All checks succeed</option>
             <option value="missed">January write fails</option>
             <option value="outage">May read unavailable</option>
