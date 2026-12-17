@@ -1,6 +1,16 @@
 # mobile-integrity-check
 
-A browser simulator for learning what Apple and Google can verify about mobile app traffic, what device history is available, and how to explain the result. The goal is to help app teams adopt the platform APIs directly.
+How much history can two bits and a month preserve? Replay the same check-ins with different write strategies for Apple DeviceCheck and Google Play Integrity Device Recall. Everything runs in your browser with simulated responses.
+
+**[Compare write strategies](https://johnnysparks.github.io/mobile-integrity-check/compare.html)** · [Follow one check-in](https://johnnysparks.github.io/mobile-integrity-check/) · [Read the cookbook](docs/recipes.md)
+
+Start in December after a reinstall. The three strategies see the same phone and can establish 10, 2 or 9 full months of history on iOS. Select May to find the write that changed the answer. Switch to Android to see what a separate date for each bit preserves.
+
+## Run the comparison
+
+Open [simulator/compare.html](simulator/compare.html) locally. The [replay model](simulator/recipes.js) also runs in Node. Use `node --test` to check the recipes and `node scripts/build-site.mjs` to build the static site in `dist/`. GitHub Pages publishes that directory on pushes to `main`.
+
+The mobile and backend interfaces below are design proposals. The working examples simulate the vendor calls.
 
 ## Run the simulator
 
@@ -17,16 +27,35 @@ The iOS simulation uses a verified App Attest key. The Android simulation adds a
 
 ## Integration design notes
 
-The first reason for a real app team to enable the platform APIs is simple. **See how much of your app traffic you can verify today, and understand the gaps.** A free app with no accounts, a subscription app, and a large marketplace can all start observing signals before choosing a protection rule.
+**Device Age** is the working SDK name. Its first question is **“How long can we prove we've known this device?”** A result might read **“Device known for 6+ months. Current app installation first verified today.”** The age describes history with this service.
+
+Use lower bounds of **1+, 3+, 6+, 12+, and 24+ months**. For month-only vendor data, measure from the end of the recorded month. A set seen marker without an old enough date still supports **“Seen before.”** A clear marker means **“No prior device marker found.”** A missing or unevaluated result leaves device history **unknown**. Each result should say what was recognized, which service recognized it, what supports the claim, and when the evidence was observed.
+
+The strongest mobile version uses Apple DeviceCheck on iOS and an eligible app's own Device Recall integration on Android. App Attest adds separate history for the current installation. Android apps without Recall can still verify requests and report installation history at its own level of assurance. A free app with no accounts, a subscription app, and a large marketplace can start with the same check-in and display coverage before choosing a protection rule.
+
+### Refine the age with identifier history
+
+An optional iOS check-in can look up the first server observation of the current app-reported IDFV. If the DeviceCheck bound and IDFV history are consistent, display them together. For example, **“Device known for 6+ months. This vendor ID was first seen 8 months, 12 days ago.”** The second date is precise to the server observation and describes the identifier's history. A match with a coarse bound supplies context without changing the bound.
+
+Keep the lower bound and the identifier's first-seen date as separate values in the event. If today's IDFV is first seen, show both facts. The device can have earlier history even when the identifier is new. If IDFV is unavailable, return the DeviceCheck evidence on its own. Apple can rotate IDFV after all apps from the same vendor are removed and one is reinstalled.
+
+The strongest finer date comes from evidence linking the current check-in to an older record, such as a fresh App Attest assertion from a key first verified on that date. This dates the verified installation. Including IDFV in a signed request binds the reported value to the request and preserves its provenance as app-reported. [Apple IDFV](https://developer.apple.com/documentation/uikit/uidevice/identifierforvendor) · [Apple App Attest assertions](https://developer.apple.com/documentation/devicecheck/validating-apps-that-connect-to-your-server)
+
+### Browsers and CLIs
+
+The response format can travel across environments. Age always refers to the specific thing that presented durable evidence of continuity.
+
+| Environment | What the service can date | Where it helps |
+| --- | --- | --- |
+| **Browser** | A first-party browser credential recorded by the server. A cookie provides bearer-token continuity. An origin-scoped signing key can provide proof of possession if the key survives. Clearing site data can break continuity. | Recognizing a returning browser for sign-in or an account change. A WebAuthn credential can also have history, but backup-eligible passkeys may move between devices. |
+| **Interactive CLI or long-lived agent** | A CLI enrollment tied to a locally held signing key. Each check-in proves possession of the enrolled key against a fresh server challenge. A hardware-backed key with verifiable provenance can support a stronger machine-binding claim. | Introducing a new laptop, admin CLI, or self-hosted agent. The service can show the age of that enrollment and require fresh approval for an unfamiliar one. |
+| **Ephemeral CI** | An authenticated workload such as a known repository and workflow, established through its identity provider. Date when the service first admitted that workload, if a history claim helps. | Comparing deployment requests from familiar workflows. A newly provisioned runner is normal. Its age conveys little about whether the workflow is authorized. |
+
+Keep Device Age as a mobile-first product and treat browser, CLI, and workload evidence as extensions of the same scoped history model. A fixture can compare a reinstalled mobile app with an erased browser profile and a newly enrolled CLI on the same computer. The physical device, browser credential, and CLI enrollment can have different histories.
 
 ### The default integration
 
-1. **Connect the app and backend.** Add the mobile package and a server adapter. Configure your app identity and the platform credentials. Provide a guided setup check for signing, entitlements, project linkage, and environment. An app with no backend can start with a deployable reference verifier under the app team's control.
-2. **Verify one real check-in.** Hook into the first successful app-to-backend interaction in a session, such as fetching initial configuration or opening an authenticated session. The SDK collects evidence off the critical path. The server verifies it and produces a readable trace. The app keeps working if verification is unavailable. No login or purchase is needed.
-3. **See coverage across the app.** Roll out in observation mode with configurable sampling, quotas, and a gradual ramp. Show the share of check-ins evaluated for each signal, the outcomes, and what prevented evaluation. Break that down by platform, app version, and environment. Keep sampled-out traffic separate from attempts that failed.
-4. **Reuse the integration on an action.** When a team wants to protect session creation, a public read API, a write, or a payment, it adds a fresh, action-bound check at that boundary. It uses the same credentials, verifier, and explanation format. The team can measure coverage and policy effects in observation mode before enforcing.
-
-The SDK should handle request binding, challenge lifecycle, verifier configuration, timeouts, and normalized outcomes. The app team supplies its vendor credentials and an integration point on each side. The first acceptance test is **one real release-like device, one successful server-verified event, and one trace the developer can interpret without vendor docs**. The next is a production rollout with enough coverage to know where the signals are useful.
+[Proposed iOS and Android quickstart](docs/quickstart.md). The app calls `checkIn()` from one lifecycle hook. One backend adapter verifies the check-in and emits `device_age.checkin.completed`. Teams can start by logging the event and measuring coverage. They can later use the same verification setup for a specific action by requesting fresh evidence bound to that action.
 
 ### Device history with one durable meaning
 
@@ -43,6 +72,21 @@ Where the provider and app support it, reserve one bit for that statement. **Rea
 A service that records only authenticated sessions should say so in the explanation. If multiple apps intentionally share a marker, say “seen by one of our apps.” A new installation key can coexist with a set device marker. A returning installation can provide continuity on its own when device history is unknown. The two claims should stay visible as separate facts.
 
 The seen marker is an optional capability and applies only where use of persistent state fits the provider's terms and the app's purpose. The baseline integration produces useful results even on day one with every device marker clear, or on a platform that cannot supply persistent history at all.
+
+### Optional abuse history
+
+Device age uses one bit for **seen** and reads the associated vendor month. A second bit can mean **“The service recorded a confirmed abuse event associated with this device.”** Treat it as a persistent, clearable observation. Keep the event date, reason, and any correction in service records. A clear bit means no marker was returned. An unavailable read leaves abuse history unknown.
+
+| Platform | Proposed allocation | Effect on age |
+| --- | --- | --- |
+| **iOS DeviceCheck** | Bit 0 for seen, bit 1 for abuse history, if both are available in the developer's bit registry. | Apple returns one last-modified month for the pair. Changing the abuse bit leaves the seen bit intact and can weaken the age bound on the next read. |
+| **App-owned Android Recall** | First bit for seen, second for abuse history, third unallocated. | Each bit has a separate write month. An abuse-bit update can preserve the seen month. Google retains Recall bits for three years after the last read or write. |
+
+When the abuse marker is set, lead with **“Prior abuse recorded for this device.”** Age remains available for review when the evidence supports it. Extra months of familiarity do not cancel the recorded abuse. The application still decides how to act on the marker with its other evidence.
+
+For example, if the seen bit was set in April and the abuse bit was set in November, an iOS read still supports **“Seen before”** and **“Prior abuse recorded.”** The shared November timestamp alone can no longer establish the April bound. That loss of precision matters most if the abuse marker is later cleared and age becomes useful again. An older, adequately linked server observation can restore the older bound. Android Recall can return the April seen month and the November abuse write month separately.
+
+The app team decides when to set and clear the abuse marker. Preserve a correction path for mistakes and ownership changes. Treat the result as one piece of supporting evidence about prior activity on the device. [Apple DeviceCheck API](https://developer.apple.com/documentation/devicecheck/accessing-and-modifying-per-device-data) · [Apple DeviceCheck terms](https://developer.apple.com/support/terms/apple-developer-program-license-agreement/) · [Google Device Recall](https://developer.android.com/google/play/integrity/device-recall)
 
 ### What any app team gets from it
 
@@ -76,3 +120,5 @@ A real integration should help a small team get a verified check-in and understa
 - [Google Play Integrity setup and quotas](https://developer.android.com/google/play/integrity/setup), [standard requests](https://developer.android.com/google/play/integrity/standard), and [verdicts](https://developer.android.com/google/play/integrity/verdicts)
 - [Google Play Device Recall eligibility and permitted uses](https://developer.android.com/google/play/integrity/device-recall)
 - [Android Auto Backup and excluded app files](https://developer.android.com/identity/data/autobackup#Files)
+- [WebKit origin storage and eviction](https://webkit.org/blog/14403/updates-to-storage-policy/) and [WebAuthn credential backup state](https://www.w3.org/TR/webauthn-3/#sctn-credential-backup)
+- [GitHub Actions workload identity claims](https://docs.github.com/en/actions/reference/security/oidc)

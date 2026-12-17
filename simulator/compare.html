@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compare write strategies · Mobile Integrity Check</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="compare.css">
+  <script src="recipes.js" defer></script>
+  <script src="compare.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Mobile Integrity Check</div>
+    <a href="index.html">Check-in lab</a>
+  </header>
+  <main>
+    <div class="intro">
+      <div>
+        <p class="eyebrow">BROWSER SIMULATION</p>
+        <h1>How much history survives?</h1>
+        <p class="subtitle">One phone, five check-ins, three ways to write the bits. Choose a visit to see what each strategy can prove before it writes.</p>
+      </div>
+    </div>
+    <section class="history" aria-label="Simulated history">
+      <div class="settings">
+        <div class="platforms" role="group" aria-label="Platform">
+          <button type="button" data-platform="ios" aria-pressed="true">iOS</button>
+          <button type="button" data-platform="android" aria-pressed="false">Android</button>
+        </div>
+        <label><span>Scenario</span>
+          <select id="scenario">
+            <option value="normal">All checks succeed</option>
+            <option value="missed">January write fails</option>
+            <option value="outage">May read unavailable</option>
+          </select>
+        </label>
+      </div>
+      <div id="visits" role="group" aria-label="Check-in month, 2026"></div>
+      <div class="event">
+        <h2 id="event-title"></h2>
+        <p id="event-description"></p>
+      </div>
+    </section>
+    <section id="comparison" aria-label="Evidence by strategy" aria-live="polite"></section>
+    <template id="strategy">
+      <article>
+        <h2></h2>
+        <p class="rule"></p>
+        <div class="answer"><strong></strong><p></p></div>
+        <dl>
+          <div><dt>Read</dt><dd class="before"></dd></div>
+          <div><dt>Action</dt><dd class="action"></dd></div>
+          <div><dt>After</dt><dd class="after"></dd></div>
+        </dl>
+        <p class="explain"></p>
+      </article>
+    </template>
+    <section class="method">
+      <h2 id="platform-title"></h2>
+      <p id="platform-detail"></p>
+      <p>Each result measures time with this service. We count only full calendar months between visits. A new installation can belong to a returning device or a new owner.</p>
+    </section>
+    <footer>
+      <a href="index.html">Watch a single check-in</a>
+      <div>
+        <a href="https://github.com/johnnysparks/mobile-integrity-check/blob/main/docs/recipes.md">Read the recipes</a>
+        <a href="https://developer.apple.com/videos/play/wwdc2021/10244/">DeviceCheck</a>
+        <a href="https://developer.android.com/google/play/integrity/device-recall">Device Recall</a>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>
